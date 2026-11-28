@@ -7,5 +7,5 @@ window.TASK_TRACKER_CONFIG = {
 
   // After you've created your own account, set this to false to hide the
   // "Create your account" link (and turn off sign-ups in Supabase too; see README).
-  allowSignUp: true,
+  allowSignUp: false,
 };
