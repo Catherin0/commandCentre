@@ -41,9 +41,11 @@
       <div class="brand"><img src="icon.svg" alt="" width="26" height="26"> Sprints</div>
       <nav class="tabs" id="tabs">
         <button data-view="today">Today</button>
-        <button data-view="sprint">Sprint</button>
+        <button data-view="themes">Themes</button>
         <button data-view="backlog">Backlog</button>
+        <button data-view="quadrants">Quadrants</button>
       </nav>
+      <button class="btn small" id="undo" disabled title="Nothing to undo">&#8630; Undo</button>
       <button class="btn ghost small" id="signout">Sign out</button>
     </header>
     <div id="demo-banner" class="banner" hidden>
@@ -60,33 +62,67 @@
       <label>Task
         <input name="title" required maxlength="200" placeholder="What needs doing?">
       </label>
+      <div class="row">
+        <label>Status
+          <select name="status">
+            <option value="not_started">Not started</option>
+            <option value="in_progress">In progress</option>
+            <option value="waiting">Waiting</option>
+          </select>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" name="done"> Done
+        </label>
+      </div>
+      <div class="row">
+        <fieldset class="seg">
+          <legend>Urgency</legend>
+          <label><input type="radio" name="urgent" value="true"><span>Urgent</span></label>
+          <label><input type="radio" name="urgent" value="false"><span>Not urgent</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Importance</legend>
+          <label><input type="radio" name="important" value="true"><span>Important</span></label>
+          <label><input type="radio" name="important" value="false"><span>Not important</span></label>
+        </fieldset>
+      </div>
+      <p class="quad-preview" id="quad-preview"></p>
+      <div class="row">
+        <label>Deadline
+          <input type="date" name="deadline">
+          <small>When it must be finished</small>
+        </label>
+        <label>Lead time (days)
+          <input type="number" name="lead_days" min="0" step="1" inputmode="numeric" placeholder="e.g. 3">
+          <small>How many days before the deadline to start</small>
+        </label>
+      </div>
+      <label>Due date
+        <input type="date" name="due_date">
+        <small id="due-hint">When you plan to do it</small>
+      </label>
+      <label>Theme
+        <select name="theme_id"></select>
+      </label>
+      <div class="row">
+        <label>Estimated time
+          <input name="estimate" placeholder="e.g. 1.5h, 1h 30m, 45m" autocomplete="off">
+        </label>
+        <label>Actual time
+          <input name="actual" placeholder="e.g. 2h, 20m" autocomplete="off">
+        </label>
+      </div>
+      <label>Tags
+        <input name="tags" placeholder="Separate with commas, e.g. admin, quick-win" autocomplete="off">
+        <div class="suggest" data-for="tags"></div>
+      </label>
+      <label>Related projects
+        <input name="projects" placeholder="Separate with commas, e.g. Website, Home reno" autocomplete="off">
+        <div class="suggest" data-for="projects"></div>
+      </label>
       <label>Notes
         <textarea name="notes" rows="3" placeholder="Optional details"></textarea>
       </label>
-      <div class="row">
-        <label>Due date
-          <input type="date" name="due_date">
-        </label>
-        <label>Priority
-          <select name="priority">
-            <option value="high">High</option>
-            <option value="medium" selected>Medium</option>
-            <option value="low">Low</option>
-          </select>
-        </label>
-      </div>
-      <div class="row">
-        <label>Sprint
-          <select name="sprint_id"></select>
-        </label>
-        <label>Status
-          <select name="status">
-            <option value="todo">To do</option>
-            <option value="doing">In progress</option>
-            <option value="done">Done</option>
-          </select>
-        </label>
-      </div>
       <div class="dialog-actions">
         <button type="button" class="btn danger ghost" id="task-delete">Delete</button>
         <span class="spacer"></span>
@@ -96,26 +132,21 @@
     </form>
   </dialog>
 
-  <!-- Sprint dialog -->
-  <dialog id="sprint-dialog">
-    <form method="dialog" id="sprint-form">
-      <h2 id="sprint-dialog-title">New sprint</h2>
+  <!-- Project / theme dialog -->
+  <dialog id="group-dialog">
+    <form method="dialog" id="group-form">
+      <h2 id="group-dialog-title">New project</h2>
       <label>Name
         <input name="name" required maxlength="80">
       </label>
-      <div class="row">
-        <label>Starts
-          <input type="date" name="start_date" required>
-        </label>
-        <label>Ends
-          <input type="date" name="end_date" required>
-        </label>
+      <p class="muted small-print" id="group-hint"></p>
+      <div class="move-row" id="group-move">
+        <span class="muted">Column position</span>
+        <button type="button" class="btn small" data-move="-1">&larr; Move left</button>
+        <button type="button" class="btn small" data-move="1">Move right &rarr;</button>
       </div>
-      <label>Goal
-        <input name="goal" maxlength="200" placeholder="Optional: what this sprint is about">
-      </label>
       <div class="dialog-actions">
-        <button type="button" class="btn danger ghost" id="sprint-delete">Delete</button>
+        <button type="button" class="btn danger ghost" id="group-delete">Delete</button>
         <span class="spacer"></span>
         <button type="button" class="btn ghost" data-close>Cancel</button>
         <button type="submit" class="btn primary">Save</button>
