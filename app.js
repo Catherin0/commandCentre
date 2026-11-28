@@ -530,7 +530,7 @@ function renderThemes() {
       <button class="link" data-action="new-theme">or create your own</button></div></div>`;
   }
 
-  // Backlog tasks to drag up into a theme, grouped by project.
+  // Tasks without a theme, to drag up into one, grouped by project.
   const pool = tasks.filter((x) => inBacklog(x) && !x.done);
   const poolGroups = allProjectNames()
     .map((name) => section(esc(name), pool.filter((x) => (x.projects || []).includes(name)).sort(byManual(byDate)), { opts: { poolCard: true } }))
@@ -542,20 +542,21 @@ function renderThemes() {
       ${allToPlan ? `<button class="btn primary" data-action="plan-all">&#9728; Add all to Today (${allToPlan})</button>` : ''}
       <button class="btn" data-action="new-theme">+ New theme</button>
     </div>
-    <p class="muted" style="margin-top:-8px">Drag tasks from the Backlog below into a theme. Drag them back down to return them to the Backlog.</p>
+    <p class="muted" style="margin-top:-8px">Drag tasks from the list below into a theme. Drag them back down to take them out of the theme.</p>
     <div class="filters-row">
       ${filterBar()}
       ${doneCount ? `<button class="link" data-action="toggle-done-themes">${state.showDoneThemes ? 'Hide' : 'Show'} completed (${doneCount})</button>` : ''}
     </div>
     <div class="kanban">${cols}</div>
     <div class="theme-pool" data-drop-kind="theme" data-drop-value="" data-no-order>
-      <h2 class="pool-title">Backlog <span class="count">${pool.length}</span></h2>
-      ${pool.length ? poolGroups + noProject : '<div class="empty">The Backlog is empty. Add tasks on the Backlog tab.</div>'}
+      <h2 class="pool-title">Not in a theme yet <span class="count">${pool.length}</span></h2>
+      ${pool.length ? poolGroups + noProject : '<div class="empty">Every open task is in a theme. Add more on the Backlog tab.</div>'}
     </div>`;
 }
 
 function renderBacklog() {
-  const all = visibleTasks().filter(inBacklog);
+  // Every task stays on the Backlog tab, themed or not (themed ones show a theme chip).
+  const all = visibleTasks();
   const doneCount = all.filter((x) => x.done).length;
   const list = state.showDoneBacklog ? all : all.filter((x) => !x.done);
   // The Open list only holds tasks that aren't in any project column yet.
@@ -567,7 +568,7 @@ function renderBacklog() {
     const add = `<form class="col-add" data-form="quick" data-project="${esc(name)}">
         <input type="text" name="title" placeholder="+ Add task" autocomplete="off" required aria-label="Add task to ${esc(name)}">
       </form>`;
-    return groupColumn('project', project, tasks, { projectCol: name }, add);
+    return groupColumn('project', project, tasks, { projectCol: name, showTheme: true }, add);
   }).join('');
   if (!cols) {
     cols = `<div class="kcol kcol-empty"><div class="empty">Projects appear here as columns.<br><br>
@@ -578,7 +579,7 @@ function renderBacklog() {
       <h1>Backlog</h1>
       <button class="btn" data-action="new-project">+ New project</button>
     </div>
-    <p class="muted" style="margin-top:-8px">Tasks not in a theme yet, grouped by project. Drag a task from Open into a column to add it to that project.</p>
+    <p class="muted" style="margin-top:-8px">All your tasks, grouped by project. Tasks in a theme show a purple theme chip. Drag a task from Open into a column to add it to that project.</p>
     <div class="filters-row">
       ${filterBar()}
       ${doneCount ? `<button class="link" data-action="toggle-done-backlog">${state.showDoneBacklog ? 'Hide' : 'Show'} completed (${doneCount})</button>` : ''}
@@ -588,9 +589,9 @@ function renderBacklog() {
       ${quickAdd('Add a task to the backlog…', true)}
       ${section('Open', unassigned.filter((x) => !x.done).sort(byManual(byDate)), {
         empty: all.length ? 'Every backlog task is in a project.' : 'Backlog is empty.',
-        opts: { openList: true }, dropAttrs: 'data-drop-kind="project" data-drop-value=""',
+        opts: { openList: true, showTheme: true }, dropAttrs: 'data-drop-kind="project" data-drop-value=""',
       })}
-      ${state.showDoneBacklog ? section('Completed', unassigned.filter((x) => x.done), { opts: { openList: true } }) : ''}
+      ${state.showDoneBacklog ? section('Completed', unassigned.filter((x) => x.done), { opts: { openList: true, showTheme: true } }) : ''}
     </div>`;
 }
 
@@ -661,7 +662,7 @@ function openTask(task) {
   $('#task-dialog-title').textContent = isNew ? 'New task' : 'Edit task';
   $('#task-delete').hidden = isNew;
   resetDelete($('#task-delete'));
-  taskForm.theme_id.innerHTML = '<option value="">Backlog (no theme)</option>'
+  taskForm.theme_id.innerHTML = '<option value="">No theme</option>'
     + state.themes.map((th) => `<option value="${esc(th.id)}">${esc(th.name)}</option>`).join('');
   for (const k of ['title', 'notes', 'status', 'due_date', 'deadline', 'lead_days', 'theme_id']) taskForm[k].value = task[k] ?? '';
   syncDueDate();
@@ -812,7 +813,7 @@ function openGroup(type, g) {
   let hint;
   if (type === 'theme') {
     const count = g ? state.tasks.filter((t) => t.theme_id === g.id).length : 0;
-    hint = g ? `${count} task${count === 1 ? '' : 's'} in this theme. Deleting it sends them back to the Backlog.`
+    hint = g ? `${count} task${count === 1 ? '' : 's'} in this theme. Deleting it just takes them out of the theme.`
       : 'Each theme gets its own column on the Themes board.';
   } else {
     const count = g ? state.tasks.filter((t) => (t.projects || []).includes(g.name)).length : 0;
@@ -885,11 +886,11 @@ groupForm.addEventListener('submit', (e) => {
 
 $('#group-delete').addEventListener('click', (e) => {
   const { type, group } = editing;
-  if (!armDelete(e.currentTarget, type === 'theme' ? 'Tap again (tasks go to Backlog)' : 'Tap again to delete')) return;
+  if (!armDelete(e.currentTarget, type === 'theme' ? 'Tap again (tasks are kept)' : 'Tap again to delete')) return;
   groupDialog.close();
   act(`Delete ${type}`, async () => {
     noteGroup(type, group.id);
-    // Theme: its tasks go back to the Backlog (remember where they were).
+    // Theme: its tasks lose the theme (remember where they were).
     if (type === 'theme') state.tasks.filter((t) => t.theme_id === group.id).forEach((t) => noteTask(t.id));
     await store.deleteGroup(type, group.id);
     setGroups(type, groups(type).filter((x) => x.id !== group.id));
